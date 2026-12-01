@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Drawing Application</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #eef2f7;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            color: #263b59;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: auto;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px #0002;
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        button, select, input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button {
+            background: #2563eb;
+            color: white;
+        }
+
+        button:hover {
+            background: #1746a2;
+        }
+
+        canvas {
+            background: white;
+            border: 2px solid #333;
+            width: 100%;
+            height: 450px;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .clear {
+            background: #dc2626;
+        }
+
+        .clear:hover {
+            background: #991b1b;
+        }
+
+        label {
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Drawing Application</h1>
+    <p>Draw shapes using HTML Canvas</p>
+
+    <div class="toolbar">
+
+        <label>
+            Shape:
+            <select id="shape">
+                <option value="freehand">Freehand</option>
+                <option value="line">Line</option>
+                <option value="rectangle">Rectangle</option>
+                <option value="circle">Circle</option>
+                <option value="eraser">Eraser</option>
+            </select>
+        </label>
+
+        <label>
+            Color:
+            <input type="color" id="color" value="#000000">
+        </label>
+
+        <label>
+            Line Width:
+            <input type="range" id="width"
+                   min="1" max="30" value="3">
+        </label>
+
+        <button onclick="clearCanvas()" class="clear">
+            Clear Canvas
+        </button>
+
+    </div>
+
+    <canvas id="canvas" width="800" height="450"></canvas>
+
+</div>
+
+<script>
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const shape = document.getElementById("shape");
+    const color = document.getElementById("color");
+    const width = document.getElementById("width");
+
+    let drawing = false;
+    let startX, startY;
+    let savedImage;
+
+    function getPosition(e) {
+        const rect = canvas.getBoundingClientRect();
+
+        return {
+            x: (e.clientX - rect.left) * canvas.width / rect.width,
+            y: (e.clientY - rect.top) * canvas.height / rect.height
+        };
+    }
+
+    canvas.addEventListener("pointerdown", function(e) {
+
+        drawing = true;
+
+        const pos = getPosition(e);
+        startX = pos.x;
+        startY = pos.y;
+
+        savedImage = ctx.getImageData(
+            0, 0, canvas.width, canvas.height
+        );
+
+        ctx.beginPath();
+        ctx.moveTo(startX, startY);
+
+        canvas.setPointerCapture(e.pointerId);
+    });
+
+    canvas.addEventListener("pointermove", function(e) {
+
+        if (!drawing) return;
+
+        const pos = getPosition(e);
+
+        ctx.putImageData(savedImage, 0, 0);
+
+        ctx.lineWidth = width.value;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = color.value;
+
+        let selectedShape = shape.value;
+
+        if (selectedShape === "freehand") {
+
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+
+            savedImage = ctx.getImageData(
+                0, 0, canvas.width, canvas.height
+            );
+
+            ctx.beginPath();
+            ctx.moveTo(pos.x, pos.y);
+
+        }
+
+        else if (selectedShape === "line") {
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+
+        }
+
+        else if (selectedShape === "rectangle") {
+
+            ctx.strokeRect(
+                startX, startY,
+                pos.x - startX,
+                pos.y - startY
+            );
+
+        }
+
+        else if (selectedShape === "circle") {
+
+            let radius = Math.sqrt(
+                Math.pow(pos.x - startX, 2) +
+                Math.pow(pos.y - startY, 2)
+            );
+
+            ctx.beginPath();
+            ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+            ctx.stroke();
+
+        }
+
+        else if (selectedShape === "eraser") {
+
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = width.value * 3;
+
+            ctx.beginPath();
+            ctx.moveTo(startX, startY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+
+            savedImage = ctx.getImageData(
+                0, 0, canvas.width, canvas.height
+            );
+
+            startX = pos.x;
+            startY = pos.y;
+
+        }
+
+    });
+
+    canvas.addEventListener("pointerup", function() {
+        drawing = false;
+    });
+
+    canvas.addEventListener("pointercancel", function() {
+        drawing = false;
+    });
+
+    function clearCanvas() {
+
+        ctx.clearRect(
+            0, 0, canvas.width, canvas.height
+        );
+
+    }
+
+</script>
+
+</body>
+</html>
